@@ -1,0 +1,56 @@
+[{
+    "op": "FlashAttention",
+    "language": "cpp",
+    "input_desc": [
+        {
+            "name": "query",
+            "param_type": "required",
+            "format": ["ND"],
+            "type": ["float16"]
+        },
+        {
+            "name": "key",
+            "param_type": "required",
+            "format": ["ND"],
+            "type": ["float16"]
+        },
+        {
+            "name": "value",
+            "param_type": "required",
+            "format": ["ND"],
+            "type": ["float16"]
+        }
+    ],
+    "output_desc": [
+        {
+            "name": "attention_out",
+            "param_type": "required",
+            "format": ["ND"],
+            "type": ["float16"]
+        }
+    ],
+    "attr": [
+        {
+            "name": "num_heads",
+            "param_type": "required",
+            "type": "int"
+        },
+        {
+            "name": "head_dim",
+            "param_type": "required",
+            "type": "int"
+        },
+        {
+            "name": "scale",
+            "param_type": "optional",
+            "type": "float",
+            "default_value": 0.08838834764831843
+        },
+        {
+            "name": "is_causal",
+            "param_type": "optional",
+            "type": "bool",
+            "default_value": false
+        }
+    ]
+}]
