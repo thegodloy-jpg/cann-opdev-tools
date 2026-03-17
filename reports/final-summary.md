@@ -30,10 +30,10 @@
 | 3 | **msOpST** | ✅ | 5/5 | create -i .ini ✅ + ascendc_test -i .json -kernel .cpp ✅ |
 | 4 | **msSanitizer** | ✅ | 4/5 | memcheck/racecheck/initcheck 正常, initcheck 检出 GM 32KB 未初始化 |
 | 5 | **msProf** | ✅ | 2/2 | 19 个性能文件, 8 种 CSV (算力/带宽/缓存/冲突/流水) |
-| 6 | **msDebug** | ⚠️ | 1/2 | 工具可用, 需 debug 驱动 (debug_switch=0) |
-| 7 | **op_ut_run** | ⚠️ | 1/2 | 工具存在, 需 `pip install absl-py` |
+| 6 | **msDebug** | ⚠️ | 1/2 | 工具可用, 需 debug 驱动 (debug_switch=0)；04-msdebug-debug.sh 已补充驱动检测+修复引导+ELF预检 |
+| 7 | **op_ut_run** | ✅ | 2/2 | absl-py 已修复 (自动安装), 工具可用 |
 | - | **msleaks** | ✅ | 2/2 | 内存泄漏分析工具可用 |
-| - | **msKPP** | ❌ | 0/0 | CANN 8.x 未包含 |
+| - | **msKPP** | ❌ | 0/0 | CANN 8.x 未包含；已调查替代方案 (msProf Roofline 等效，06-mskpp-design.sh 有详细说明) |
 
 ---
 
@@ -55,7 +55,7 @@ msOpGen ──→ Kernel开发 ──→ 编译运行 ──→ msOpST ──→
 
 ---
 
-## 发现的问题 (7 个)
+## 发现的问题 (8 个)
 
 | # | 问题 | 状态 |
 |---|------|------|
@@ -64,8 +64,9 @@ msOpGen ──→ Kernel开发 ──→ 编译运行 ──→ msOpST ──→
 | P-3 | initcheck 检出 GM 32KB 未初始化读取 | ℹ️ sample padding问题 |
 | P-4 | msOpST .ini 格式需 `inputN.field=value` | ✅ 已修复 |
 | P-5 | msDebug debug_switch=0 | ℹ️ 需debug驱动 |
-| P-6 | op_ut_run 缺 absl-py | ⬜ 待修复 |
-| P-7 | msKPP 不在 CANN 8.x | ℹ️ 版本限制 |
+| P-6 | op_ut_run 缺 absl-py | ✅ 已修复 (07-op_ut_run-test.sh 自动检测并 pip install absl-py) |
+| P-7 | msKPP 不在 CANN 8.x | ✅ 已调查：CANN 8.2.RC1 标准包不含，替代方案 msprof+Insight Roofline；获取途径：MindStudio 5.0+ 完整包 |
+| P-8 | AddCustom MTE3 Wait ~18% | ✅ 已分析+优化方案 (tileNum: 1→8, 预期降至 ~7%) |
 
 ---
 

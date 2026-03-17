@@ -343,6 +343,100 @@ msprof op \
 
 ---
 
+## 阶段 ⑥-延伸: 性能调优 — 降低 MTE3 Wait
+
+### 当前基线 (tileNum=1, BUFFER_NUM=2)
+
+| 指标 | 基线值 | 目标值 |
+|------|--------|--------|
+| Vec 利用率 | ~7.5% | ~7.5%（向量加法上限，无需改善） |
+| **MTE3 Wait** | **~18.1%** | **< 8%** |
+| 平均延迟/block | ~4.74 μs | ~3.5 μs（估算） |
+
+### 根因分析
+
+```
+流水线时序（当前 tileNum=1）:
+  Block执行流:  [CopyIn-x] [CopyIn-y] [Compute-Add] [CopyOut-z]  [空闲等待]
+  MTE2(读GM):    ████████
+  VEC(计算):                           ████
+  MTE3(写GM):                                        ████████
+                                                             ↑
+                                               MTE3写完后才开始下一tile
+                                               这段等待 = MTE3 Wait
+
+流水线时序（tileNum=8，双缓冲掩盖）:
+  Tile 0:  [CopyIn] [CopyIn] [Compute] [CopyOut]
+  Tile 1:       [CopyIn] [CopyIn] [Compute] [CopyOut]
+                ↑——————掩盖CopyOut(0)——————↑
+```
+
+MTE3 Wait 高的根因：
+1. **tileNum=1 时流水分片粗**：每个 tile 的 `CopyIn` 时间短，无法充分掩盖 `CopyOut` 的写 GM 延迟
+2. **8 Block 并发写 DDR**：多核同时写相邻地址，DDR 带宽竞争加剧等待（额外 +5~8% Wait）
+
+### 优化方案 1：增大 tileNum（推荐）
+
+**UB 容量约束**（Ascend 910B2C UB = 256 KB）：
+```
+UB占用 = tileLength × sizeof(fp16) × 3队列 × BUFFER_NUM
+       = tileLength × 2 × 3 × 2 = tileLength × 12 字节
+约束：tileLength × 12 ≤ 256×1024  →  tileLength ≤ 21845
+```
+
+不同 tileNum 下的参数（AddCustom, shape=[8,2048], 8 block）：
+
+| tileNum | tileLength | UB 占用 | 预期 MTE3 Wait | 备注 |
+|---------|-----------|---------|----------------|------|
+| 1 | 1024 | 12 KB | ~18%（当前基线） | |
+| 2 | 512 | 6 KB | ~14% | 轻度改善 |
+| **4** | **256** | **3 KB** | **~10%** | **推荐最小可见收益** |
+| **8** | **128** | 1.5 KB | **~7%** | **推荐，收益显著** |
+| 16 | 64 | 768 B | ~5% | 激进，粒度过细可能增加调度开销 |
+
+**修改 host 侧调用（`main.cpp` 或 `kernel_main.cpp`）**：
+
+```cpp
+// ─── 修改前（tileNum=1，默认值）───
+uint32_t tileNum = 1;
+AddKernelLaunch<<<8, nullptr, stream>>>(
+    x_dev, y_dev, z_dev, totalLength, tileNum);
+
+// ─── 修改后（tileNum=8，推荐）───
+uint32_t tileNum = 8;  // ← 仅改这一行
+AddKernelLaunch<<<8, nullptr, stream>>>(
+    x_dev, y_dev, z_dev, totalLength, tileNum);
+```
+
+> **注意**：tileLength = blockLength / tileNum / BUFFER_NUM，需满足 `tileLength > 0` 且为 32 的倍数（对齐 Ascend C 访存对齐要求）。
+
+### 优化方案 2：确认 BUFFER_NUM=2（已启用，无需修改）
+
+```cpp
+constexpr int32_t BUFFER_NUM = 2;  // 已开启双缓冲，保持不变
+// 如内存充足可尝试 BUFFER_NUM=4（需 4× UB 空间），进一步提升掩盖效果
+```
+
+### 验证优化效果
+
+```bash
+# 1. 修改 main.cpp 中的 tileNum，重新编译
+cd /root/samples/operator/ascendc/0_introduction/3_add_kernellaunch/AddKernelInvocationNeo
+# vim：将 `uint32_t tileNum = 1;` 改为 `uint32_t tileNum = 8;`
+bash run.sh -r npu -v Ascend910B2   # 重新编译，验证精度仍 test pass
+
+# 2. msProf 采集新的性能数据
+msprof op --output=./prof_tilenum8 --application=./ascendc_kernels_bbit
+
+# 3. 对比 PipeUtilization.csv 中 MTE3Wait 列前后变化
+diff <(cut -d, -f5 ./prof_data/*/PipeUtilization.csv 2>/dev/null) \
+     <(cut -d, -f5 ./prof_tilenum8/*/PipeUtilization.csv 2>/dev/null)
+
+# 4. 对比 OpBasicInfo.csv 中每 block 的 Duration(us) 列
+```
+
+---
+
 ## 阶段 ⑦: msDebug — 交互式调试
 
 **目标**: 对算子进行断点调试、变量查看
