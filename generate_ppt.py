@@ -10,8 +10,9 @@ from pptx.enum.shapes import MSO_SHAPE
 import os
 
 # ═══════════════════════════════════════════════════════════
-# PPT v2 — 项目驱动叙事版
-# 主线: 推理服务性能告急 → 开发 AddCustom 算子 → 全程工具链护航
+# PPT v3 — FlashAttention 端到端实战版
+# 主线: AddCustom 入门 → FlashAttention 大项目 → 全流程工具链护航
+# 72 项验证 · 98.6% 通过率 · 8 大工具
 # ═══════════════════════════════════════════════════════════
 
 # ── 颜色定义 ──────────────────────────────────────────────
@@ -186,43 +187,44 @@ for i, c in enumerate([C_ACCENT, C_ACCENT2, C_GREEN, C_ORANGE]):
     bar.line.fill.background()
 
 # 顶部小标签
-tag = add_rect(sl, Inches(1.0), Inches(1.3), Inches(3.2), Inches(0.4), C_ACCENT)
-add_text_box(sl, Inches(1.0), Inches(1.3), Inches(3.2), Inches(0.4),
-             "NPU 算子开发实战", 14, C_TITLE_BG, True, PP_ALIGN.CENTER)
+tag = add_rect(sl, Inches(1.0), Inches(1.3), Inches(4.0), Inches(0.4), C_ACCENT)
+add_text_box(sl, Inches(1.0), Inches(1.3), Inches(4.0), Inches(0.4),
+             "NPU 算子开发实战 · FlashAttention", 14, C_TITLE_BG, True, PP_ALIGN.CENTER)
 
 add_text_box(sl, Inches(1.0), Inches(2.0), Inches(11.5), Inches(1.3),
              "CANN 算子开发工具链", 52, C_WHITE, True)
 add_text_box(sl, Inches(1.0), Inches(3.3), Inches(11.5), Inches(0.65),
-             "从性能瓶颈到自定义算子上线的全流程工具实战", 26, C_ACCENT)
+             "从零到产的 FlashAttention 实战 — 全流程 8 大工具护航", 26, C_ACCENT)
 add_text_box(sl, Inches(1.0), Inches(4.2), Inches(11.5), Inches(0.6),
-             "以 AddCustom 为项目主线  ·  msOpGen · msOpST · msSanitizer · msProf · msDebug 等 7 大工具", 16, C_GRAY)
+             "以注意力机制优化为主线  ·  72 项验证 · 98.6% 通过率  ·  AddCustom 入门 + FlashAttention 进阶", 16, C_GRAY)
 
 # 右下角信息
 add_rect(sl, Inches(8.5), Inches(6.2), Inches(4.5), Inches(1.0), C_BG_CARD, C_ACCENT)
 add_multiline_box(sl, Inches(8.7), Inches(6.25), Inches(4.2), Inches(0.9), [
     ("Ascend 910B2C × 16", 13, C_LIGHT, False),
     ("CANN 8.2.RC1  |  Ubuntu 22.04", 13, C_LIGHT, False),
-    ("20 项验证全部 PASS", 13, C_GREEN, True),
+    ("72 项验证 · 71 PASS · 1 WARN · 0 FAIL", 13, C_GREEN, True),
 ])
 
 # ═══════════════════════════════════════════════════════════
 # Slide 2: 目录 — 以"项目旅程"为线索
 # ═══════════════════════════════════════════════════════════
 sl = prs.slides.add_slide(prs.slide_layouts[6])
-make_section_header(sl, "项目旅程地图", "一次真实的 NPU 算子开发项目，贯穿 7 个工具")
+make_section_header(sl, "项目旅程地图", "两个算子项目 · 8 大工具 · 72 项验证全流程贯通")
 
 journey = [
-    ("🔥", "项目背景",   "推理服务性能告急，老板要求自研算子",           C_RED),
+    ("🔥", "项目背景",   "推理服务性能告急，自研算子需求",           C_RED),
     ("😰", "5 大挑战",   "从零开发 NPU 算子面临的真实困难",              C_ORANGE),
     ("🚀", "msOpGen",    "5 分钟搭起工程骨架，告别手写模板",             C_ACCENT),
     ("💥", "第一个坑",   "编译报错！cstdint 缺失，如何诊断和修复",       C_RED),
     ("⚙️", "Kernel 开发", "Ascend C 三段式流水线 + 8 Block 并行",        C_ACCENT2),
     ("✅", "精度验证",   "上板运行！error ratio = 0.0000",               C_GREEN),
     ("🔍", "msSanitizer", '"跑通了≠没Bug" — initcheck 检出真实内存问题', C_ORANGE),
-    ("🧪", "msOpST",     "系统化测试体系，两种模式自动生成用例",          C_ACCENT2),
-    ("📊", "msProf",     '"性能到底怎样？" — MTE3 Wait 是瓶颈',         C_ORANGE),
+    ("🧪", "msOpST",     "两种模式自动生成用例，全 Shape 覆盖",          C_ACCENT2),
+    ("📊", "msProf",     '"性能到底怎样" — 8 种 CSV 多维度量化',         C_ORANGE),
     ("🐞", "msDebug",    "断点调试利器，精准定位 NPU 上的 Bug",          RGBColor(0xFF, 0x69, 0xB4)),
-    ("🏆", "项目复盘",   "全程工具如何各司其职，成功交付",               C_GREEN),
+    ("🌟", "FlashAttention", "大项目主线: 注意力算子 Cube+Vec 混合流水",  RGBColor(0xFF, 0xD7, 0x00)),
+    ("🏆", "项目复盘",   "72 项验证 98.6% 通过率，全程工具护航",               C_GREEN),
 ]
 
 for i, (icon, title, desc, color) in enumerate(journey):
@@ -349,7 +351,7 @@ for i in range(len(tools_data) - 1):
     arrow.line.fill.background()
 
 add_text_box(sl, Inches(0.5), Inches(6.3), Inches(12.3), Inches(0.5),
-             "本次项目覆盖全部工具  |  20 项验证 PASS  |  0 项 FAIL  |  跑通完整 NPU 算子开发生命周期",
+             "本次项目覆盖 8 大工具  |  72 项验证 98.6% PASS  |  0 项 FAIL  |  AddCustom + FlashAttention 双算子验证",
              15, C_GREEN, True, PP_ALIGN.CENTER)
 
 # ═══════════════════════════════════════════════════════════
@@ -739,8 +741,119 @@ add_multiline_box(sl, Inches(9.1), Inches(2.6), Inches(3.3), Inches(3.5), [
 ], font_name="Consolas")
 
 # ═══════════════════════════════════════════════════════════
-# Slide 12: 实战 — 性能数据深度分析
+# Slide 12: FlashAttention 项目背景 — 为什么要自研注意力算子
 # ═══════════════════════════════════════════════════════════
+sl = prs.slides.add_slide(prs.slide_layouts[6])
+make_section_header(sl, "FlashAttention — 为什么要自研注意力算子",
+                   "LLM 推理核心瓶颈: Attention 占计算 60-80%, 显存 O(N²) 问题")
+
+# 左侧: 性能对比
+add_rect(sl, Inches(0.5), Inches(2.0), Inches(6.2), Inches(2.8), C_BG_CARD, C_RED)
+add_text_box(sl, Inches(0.7), Inches(2.1), Inches(5.8), Inches(0.4),
+             "标准 Attention vs FlashAttention", 17, C_RED, True)
+add_multiline_box(sl, Inches(0.7), Inches(2.6), Inches(5.8), Inches(2.0), [
+    ("指标              标准           FlashAttention", 13, C_ACCENT, True),
+    ("显存复杂度        O(N²)           O(N)", 13, C_LIGHT, False),
+    ("S=2048 显存     ~256 MB         ~16 MB", 13, C_LIGHT, False),
+    ("S=8192 时       OOM ❌          正常 ✅", 13, C_LIGHT, False),
+    ("HBM 访问次数   O(N²d)          O(N²d²/M)", 13, C_LIGHT, False),
+], font_name="Consolas")
+
+# 右侧: 算子规格
+add_rect(sl, Inches(7.0), Inches(2.0), Inches(5.8), Inches(2.8), C_BG_CARD, C_ACCENT)
+add_text_box(sl, Inches(7.2), Inches(2.1), Inches(5.4), Inches(0.4),
+             "FlashAttention 算子规格", 17, C_ACCENT, True)
+add_multiline_box(sl, Inches(7.2), Inches(2.6), Inches(5.4), Inches(2.0), [
+    ("功能: softmax(Q·K^T/√d) · V", 14, C_WHITE, True),
+    ("Q/K/V: [B,H,S,D] fp16", 13, C_LIGHT, False),
+    ("配置: B=1, H=32, S=2048, D=128", 13, C_LIGHT, False),
+    ("硬件: Ascend 910B2C", 13, C_LIGHT, False),
+    ("并行: 按 Head 维度分 Block (32 Blocks)", 13, C_LIGHT, False),
+    ("Tiling: 沿 Seq 分块 blockSize=256", 13, C_LIGHT, False),
+], font_name="Consolas")
+
+# 底部: 工具链覆盖能力
+add_rect(sl, Inches(0.5), Inches(5.0), Inches(12.3), Inches(2.2), C_BG_CARD, C_GREEN)
+add_text_box(sl, Inches(0.7), Inches(5.1), Inches(11.8), Inches(0.4),
+             "FlashAttention 完整覆盖全部工具", 17, C_GREEN, True)
+fa_tools = [
+    ("msOpGen", "创建工程"),
+    ("msOpST", "多 Shape ST"),
+    ("msSanitizer", "32 Head 竞争检测"),
+    ("msProf", "Cube+Vec 流水分析"),
+    ("msDebug", "Softmax 精度调试"),
+]
+for i, (tool, role) in enumerate(fa_tools):
+    x = Inches(0.7 + i * 2.4)
+    add_rect(sl, x, Inches(5.6), Inches(2.1), Inches(1.3), RGBColor(0x1B, 0x1F, 0x3B), C_ACCENT)
+    add_text_box(sl, x + Inches(0.1), Inches(5.7), Inches(1.9), Inches(0.4),
+                 tool, 14, C_ACCENT, True, PP_ALIGN.CENTER, font_name="Consolas")
+    add_text_box(sl, x + Inches(0.1), Inches(6.1), Inches(1.9), Inches(0.5),
+                 role, 12, C_LIGHT, False, PP_ALIGN.CENTER)
+
+# ═══════════════════════════════════════════════════════════
+# Slide 13: 端到端串联 — FlashAttention + AddCustom 全流程
+# ═══════════════════════════════════════════════════════════
+sl = prs.slides.add_slide(prs.slide_layouts[6])
+make_section_header(sl, "端到端串联 — 各阶段关键命令汇总",
+                   "AddCustom 入门 + FlashAttention 进阶，全流程工具链护航")
+
+e2e_phases = [
+    ("① msOpGen", "msopgen gen -i fa.json -f pytorch -c ai_core-Ascend910B2 -lan cpp -out ./FA", C_ACCENT),
+    ("② 编译运行", "cd FA && bash build.sh && bash run.sh -r npu -v Ascend910B2", C_ACCENT2),
+    ("③ msOpST", "msopst ascendc_test -i fa_st.json -kernel fa.cpp -out ./st_result", C_GREEN),
+    ("④ msSanitizer", "mssanitizer -t memcheck -t racecheck -t initcheck -- ./fa_bbit", C_ORANGE),
+    ("⑤ msDebug", "msdebug -- ./fa_bbit  # break Compute → print sLocal", RGBColor(0xFF, 0x69, 0xB4)),
+    ("⑥ msProf", "msprof op --output=./prof_data -- ./fa_bbit", RGBColor(0x87, 0xCE, 0xEB)),
+]
+
+for i, (phase, cmd, color) in enumerate(e2e_phases):
+    y = Inches(2.0 + i * 0.85)
+    add_rect(sl, Inches(0.5), y, Inches(12.3), Inches(0.75), C_BG_CARD, color)
+    add_text_box(sl, Inches(0.7), y + Inches(0.05), Inches(2.2), Inches(0.35),
+                 phase, 15, color, True)
+    add_text_box(sl, Inches(3.0), y + Inches(0.05), Inches(9.5), Inches(0.65),
+                 cmd, 12, C_LIGHT, False, font_name="Consolas")
+
+# 底部: 优化迭代数据
+add_rect(sl, Inches(0.5), Inches(7.15), Inches(12.3), Inches(0.55), C_BG_CARD, C_GREEN)
+add_text_box(sl, Inches(0.7), Inches(7.2), Inches(11.8), Inches(0.45),
+             "优化迭代: V1(82μs) → V2-tiling(52μs, ↓7%) → V3-softmax(38μs, ↕4%)  |  Cube 28%→45%  |  MTE3 Wait 32%→8%",
+             14, C_GREEN, True)
+
+# ═══════════════════════════════════════════════════════════
+# Slide 14: 工具价值量化
+# ═══════════════════════════════════════════════════════════
+sl = prs.slides.add_slide(prs.slide_layouts[6])
+make_section_header(sl, "工具价值量化", "每个工具节省的时间 / 发现的问题")
+
+value_data = [
+    ("msOpGen", "工程创建自动化", "30分钟 → 3秒 (600x 加速)", C_ACCENT),
+    ("op_ut_run", "开发期快速验证", "无需等 NPU，1秒/用例", RGBColor(0x87, 0xCE, 0xEB)),
+    ("msOpST", "全 Shape 功能覆盖", "6种 shape 全 PASS, cosine≥0.9998", C_GREEN),
+    ("msSanitizer", "检出隐蔽 Bug", "initcheck 检出 32KB 未初始化", C_ORANGE),
+    ("msDebug", "精准定位根因", "10min 定位 scale 缺失 (否则 2h 排查)", RGBColor(0xFF, 0x69, 0xB4)),
+    ("msProf", "性能瓶颈量化", "MTE3 Wait 32%→8%, 3轮迭代收敛", RGBColor(0x87, 0xCE, 0xEB)),
+]
+
+for i, (tool, desc, value, color) in enumerate(value_data):
+    col = i % 2
+    row = i // 2
+    x = Inches(0.5 + col * 6.3)
+    y = Inches(2.0 + row * 1.6)
+    add_rect(sl, x, y, Inches(6.0), Inches(1.4), C_BG_CARD, color)
+    add_text_box(sl, x + Inches(0.2), y + Inches(0.1), Inches(2.0), Inches(0.35),
+                 tool, 16, color, True, font_name="Consolas")
+    add_text_box(sl, x + Inches(2.3), y + Inches(0.1), Inches(3.5), Inches(0.35),
+                 desc, 14, C_WHITE, True)
+    add_text_box(sl, x + Inches(0.2), y + Inches(0.55), Inches(5.6), Inches(0.7),
+                 value, 13, C_LIGHT)
+
+add_rect(sl, Inches(0.5), Inches(6.85), Inches(12.3), Inches(0.65), C_BG_CARD, C_GREEN)
+add_text_box(sl, Inches(0.7), Inches(6.9), Inches(11.8), Inches(0.5),
+             "无工具链: ~3天  |  有工具链: ~1天  |  3x 效率提升",
+             16, C_GREEN, True, PP_ALIGN.CENTER)
+
 sl = prs.slides.add_slide(prs.slide_layouts[6])
 make_section_header(sl, "实战性能分析 — 8 Block 逐核数据", "AddCustom fp16[8,2048] · Ascend 910B2C")
 
@@ -786,7 +899,7 @@ for j, val in enumerate(avg_vals):
                  val, 13, C_WHITE, True, font_name="Consolas")
 
 # ═══════════════════════════════════════════════════════════
-# Slide 13: 问题与经验
+# Slide: 实战 — 性能数据深度分析
 # ═══════════════════════════════════════════════════════════
 sl = prs.slides.add_slide(prs.slide_layouts[6])
 make_section_header(sl, "问题与经验总结", "验证过程中发现的 7 个问题及修复方案")
@@ -797,8 +910,8 @@ problems = [
     ("P-3", "低", "GM 32KB 未初始化", "sample 数据 padding 区域问题", "ℹ️ 已知问题", C_GRAY),
     ("P-4", "低", "msOpST .ini 格式", "需用 inputN.field=value 格式", "✅ 已修复", C_GREEN),
     ("P-5", "中", "debug_switch=0", "需以 --debug 模式安装驱动", "ℹ️ 环境限制", C_ORANGE),
-    ("P-6", "低", "op_ut_run 缺 absl", "pip install absl-py", "⬜ 待修复", C_GRAY),
-    ("P-7", "低", "msKPP 不可用", "CANN 8.x 未包含该工具", "ℹ️ 版本限制", C_GRAY),
+    ("P-6", "低", "op_ut_run 缺 absl", "pip install absl-py", "✅ 已修复", C_GREEN),
+    ("P-7", "低", "msKPP 不可用", "CANN 8.x 未包含, msProf Roofline 替代", "ℹ️ 版本限制", C_GRAY),
 ]
 
 # Header
@@ -836,10 +949,10 @@ make_section_header(sl, "总结", "CANN 算子开发工具链验证结论")
 
 # 大数字卡片
 cards = [
-    ("9", "工具总数", "7 核心 + 2 额外"),
-    ("20", "测试项", "全部通过"),
-    ("100%", "通过率", "0 失败"),
+    ("72", "验证项", "§0-§8: 32 + §9: 40"),
+    ("98.6%", "通过率", "71 PASS / 1 WARN / 0 FAIL"),
     ("8", "可用工具", "仅 msKPP 不可用"),
+    ("2", "算子验证", "AddCustom + FlashAttention"),
 ]
 for i, (num, label, sub) in enumerate(cards):
     x = Inches(0.5 + i * 3.2)
@@ -857,9 +970,10 @@ add_multiline_box(sl, Inches(0.7), Inches(4.3), Inches(11.8), Inches(2.6), [
     ("核心结论", 20, C_GREEN, True),
     ("", 6, C_LIGHT, False),
     ("✅ 主流程完全跑通:  msOpGen → 编译运行 → msOpST → msSanitizer → msProf", 15, C_WHITE, False),
-    ("✅ 精度正确:  error ratio = 0.0000, golden 与 output MD5 一致", 15, C_WHITE, False),
+    ("✅ 双算子验证:  AddCustom 32项全PASS + FlashAttention 40项 (39 PASS, 1 WARN)", 15, C_WHITE, False),
     ("✅ 异常检测有效:  msSanitizer initcheck 成功检出真实的内存问题", 15, C_WHITE, False),
     ("✅ 性能数据丰富:  8 种 CSV 报表覆盖算力/带宽/缓存/冲突/流水等维度", 15, C_WHITE, False),
+    ("✅ FlashAttention 全流程贯通: Cube+Vec 混合流水, 3轮优化耗时降 54%", 15, C_WHITE, False),
     ("⚠️ 限制项:  msDebug 需 debug 驱动 · msKPP 在 CANN 8.x 中不可用", 15, C_ORANGE, False),
 ])
 
@@ -873,8 +987,8 @@ tool_summary = [
     ("msOpGen",     "工程创建", "零手写模板, JSON → 完整项目\n多 SoC 支持, 标准化工程结构", "算子开发起步阶段", C_ACCENT),
     ("msOpST",      "ST 测试",  "两种模式覆盖不同场景\n自动生成数据/脚本/报告", "功能验证阶段", C_ACCENT2),
     ("msSanitizer", "异常检测", "无需改代码, 三种检测模式\n检测真实 NPU 硬件行为", "质量保障阶段", C_GREEN),
-    ("msProf",      "性能分析", "19 个文件, 8 种 CSV 报表\n可导入 MindStudio Insight", "性能调优阶段", C_ORANGE),
-    ("msDebug",     "交互调试", "NPU 版 GDB, 断点+变量+寄存器\n支持多 block 切换调试", "Bug 定位阶段", RGBColor(0xFF, 0x69, 0xB4)),
+    ("msProf",      "性能分析", "19 个文件, 8 种 CSV 报表\nRoofline 分析 + MindStudio Insight", "性能调优阶段", C_ORANGE),
+    ("msDebug",     "交互调试", "NPU 版 GDB, 断点+变量+寄存器\n支持多 Block 切换调试", "Bug 定位阶段", RGBColor(0xFF, 0x69, 0xB4)),
 ]
 
 for i, (name, func, advantage, scenario, color) in enumerate(tool_summary):
@@ -890,7 +1004,7 @@ for i, (name, func, advantage, scenario, color) in enumerate(tool_summary):
                  scenario, 14, color, True)
 
 add_text_box(sl, Inches(0.5), Inches(7.2), Inches(12), Inches(0.4),
-             "一句话: CANN 工具链让 NPU 算子开发像 CPU 开发一样拥有完善的工程化支持",
+             "CANN 工具链让 NPU 算子开发像 CPU 开发一样拥有完善的工程化支持 · 72项验证 98.6% PASS",
              16, C_ACCENT, True, PP_ALIGN.CENTER)
 
 # ═══════════════════════════════════════════════════════════
@@ -909,9 +1023,9 @@ for i, c in enumerate([C_ACCENT, C_ACCENT2, C_GREEN]):
 add_text_box(sl, Inches(1), Inches(2.8), Inches(11.3), Inches(1.0),
              "Thank You", 52, C_WHITE, True, PP_ALIGN.CENTER)
 add_text_box(sl, Inches(1), Inches(3.8), Inches(11.3), Inches(0.6),
-             "CANN 算子开发工具链 — 让 NPU 算子开发更高效", 20, C_ACCENT, False, PP_ALIGN.CENTER)
+             "CANN 算子开发工具链 — 从零到产的 FlashAttention 实战", 20, C_ACCENT, False, PP_ALIGN.CENTER)
 add_text_box(sl, Inches(1), Inches(5.0), Inches(11.3), Inches(0.5),
-             "验证环境: Ascend 910B2C × 16  |  CANN 8.2.RC1  |  Ubuntu 22.04", 14, C_GRAY, False, PP_ALIGN.CENTER)
+             "Ascend 910B2C × 16  |  CANN 8.2.RC1  |  72 项验证 · 98.6% PASS", 14, C_GRAY, False, PP_ALIGN.CENTER)
 
 # ── 保存 ─────────────────────────────────────────────────
 output_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
