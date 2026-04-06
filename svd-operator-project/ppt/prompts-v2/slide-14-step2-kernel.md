@@ -36,12 +36,28 @@ private:
    - 将大矩阵切分为 tile 块逐块处理
    - 每个 tile 独立完成"搬入 → 计算 → 搬出"
 
-3. **中间结果留 UB**
+3. **Compute 核心逻辑** (当前实现 — 标量循环):
+   ```cpp
+   // 当前：标量 GetValue/SetValue 循环（性能瓶颈）
+   for (int i = 0; i < M; i++) {
+       for (int j = 0; j < N; j++) {
+           float sum = 0;
+           for (int k = 0; k < K; k++) {
+               sum += (float)aLocal.GetValue(i * K + k)
+                    * (float)bLocal.GetValue(k * N + j);
+           }
+           outLocal.SetValue(i * N + j, (half)sum);
+       }
+   }
+   // 理想：应使用 Matmul API 调用 Cube 单元
+   ```
+
+4. **中间结果留 UB**
    - t = A·x 的结果 t 保留在 UB
    - y = B·t 直接从 UB 读取 t
    - 实现融合优化的核心
 
-4. **精度处理**
+5. **精度处理**
    - half 类型不支持标量乘法
    - 使用 float 中间累加保证精度
 

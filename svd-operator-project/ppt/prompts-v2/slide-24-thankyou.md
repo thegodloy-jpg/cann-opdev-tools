@@ -11,8 +11,8 @@
 **中部标签**: CANN · Ascend 910B · SVD 矩阵分解 · 算子开发初学者分享
 
 **底部信息**:
-- 代码仓库链接：[预留位置]
-- 联系方式：[预留位置]
+- 代码仓库：https://github.com/thegodloy-jpg/infer-control-sidecar-unified
+- 项目路径：cann-opdev-tools/svd-operator-project/
 
 **视觉要求**:
 - 与封面页风格一致（深蓝科技风渐变背景）
