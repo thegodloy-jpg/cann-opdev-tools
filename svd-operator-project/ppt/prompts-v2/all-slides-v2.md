@@ -284,11 +284,11 @@ x → [SvdFusedLinear: t留UB → y] → y
 
 ## Slide 13: Step 1 — 用 msOpGen 搭建工程
 
-请生成一张 PPT 页面，展示 msOpGen 实操。
+请生成一张 PPT 页面，展示 msOpGen 的实际成果（命令和参数参见 Slide 4）。
 
-**标题**: Step 1 — 用 msOpGen 搭建工程骨架
+**标题**: Step 1 — msOpGen 实际成果
 
-**左上 — JSON 定义**:
+**左上 — JSON 定义 (我们的输入)**:
 ```json
 [{"op": "SvdFusedLinear", "input_desc": [
     {"name": "x", "type": ["float16"]},
@@ -297,14 +297,9 @@ x → [SvdFusedLinear: t留UB → y] → y
 ], "output_desc": [{"name": "y", "type": ["float16"]}]}]
 ```
 
-**右上 — 命令**:
-```bash
-msopgen gen -i svd_fused_linear.json -f pytorch -c ai_core-Ascend910B2 -out ./SvdFusedLinear
-```
+**右侧 — 生成目录树**: CMakeLists.txt, build.sh, op_kernel/, op_host/, framework/, scripts/
 
-**下方 — 生成目录树**: CMakeLists.txt, build.sh, op_kernel/, op_host/, framework/, scripts/
-
-**对比**: 手动 30 分钟 → msOpGen < 5 秒。
+**底部**: 手动 30 分钟 → msOpGen < 5 秒。
 
 ---
 
@@ -346,20 +341,13 @@ class SvdFusedLinear {
 
 ---
 
-## Slide 16: Step 4 — msSanitizer 安全检测
+## Slide 16: Step 4 — msSanitizer 安全检测结果
 
-请生成一张 PPT 页面。命令用终端风格，结果表全绿。
+请生成一张 PPT 页面，聚焦检测结果（三种模式和命令参见 Slide 5）。
 
-**标题**: Step 4 — msSanitizer 安全检测
+**标题**: Step 4 — 安全检测结果 (3/3 PASS)
 
-**命令**:
-```bash
-mssanitizer -t memcheck  -- ./svd_fused_bbit
-mssanitizer -t racecheck -- ./svd_fused_bbit
-mssanitizer -t initcheck -- ./svd_fused_bbit
-```
-
-**结果**:
+**结果表**:
 | 模式 | 错误数 | 结果 |
 |------|--------|------|
 | memcheck | 0 errors | ✅ PASS |
@@ -372,7 +360,7 @@ mssanitizer -t initcheck -- ./svd_fused_bbit
 
 ## Slide 17: Step 5 — msOpST 多 Shape 测试
 
-请生成一张 PPT 页面。表格为核心，展示 8/8 全通过。
+请生成一张 PPT 页面，聚焦测试结果数据（msOpST 命令和配置参见 Slide 6）。
 
 **标题**: Step 5 — msOpST 多 Shape 测试 (8/8 PASS)
 
@@ -393,11 +381,9 @@ mssanitizer -t initcheck -- ./svd_fused_bbit
 
 ## Slide 18: Step 6 — msProf 性能分析
 
-请生成一张 PPT 页面。指标表异常项红色高亮。
+请生成一张 PPT 页面，聚焦实测数据与诊断（msProf 命令和指标含义参见 Slide 7）。
 
 **标题**: Step 6 — msProf 性能分析
-
-**命令**: `msprof op --output=./prof_svd --application=./svd_fused_bbit`
 
 **结果** (x=[64,4] A=[8,64] B=[128,8]):
 | 指标 | 值 | 健康值 | 状态 |

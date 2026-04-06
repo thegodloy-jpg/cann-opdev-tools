@@ -2,41 +2,30 @@
 
 ## 提示词
 
-请生成一张 PPT 页面，展示用 msOpGen 搭建 SVD 融合算子工程的实操过程，要求如下：
+请生成一张 PPT 页面，展示用 msOpGen 搭建 SVD 融合算子工程的实际成果，要求如下：
+
+> 注：msOpGen 的命令和参数已在 Slide 4 介绍，此页聚焦于实际输入和输出结果
 
 **标题**: Step 1 — 用 msOpGen 搭建工程骨架
 
-**左上 — JSON 算子定义文件**:
+**左侧 — 我的 JSON 算子定义** (实际输入):
 ```json
 [{
     "op": "SvdFusedLinear",
     "language": "cpp",
     "input_desc": [
-        {"name": "x",     "param_type": "required",
-         "format": ["ND"], "type": ["float16"]},
-        {"name": "mat_a", "param_type": "required",
-         "format": ["ND"], "type": ["float16"]},
-        {"name": "mat_b", "param_type": "required",
-         "format": ["ND"], "type": ["float16"]}
+        {"name": "x",     "format": ["ND"], "type": ["float16"]},
+        {"name": "mat_a", "format": ["ND"], "type": ["float16"]},
+        {"name": "mat_b", "format": ["ND"], "type": ["float16"]}
     ],
     "output_desc": [
-        {"name": "y", "param_type": "required",
-         "format": ["ND"], "type": ["float16"]}
+        {"name": "y", "format": ["ND"], "type": ["float16"]}
     ]
 }]
 ```
+说明：3 个输入 (x, mat_a, mat_b) + 1 个输出 (y)，全部 float16 ND 格式
 
-**右上 — 执行命令**:
-```bash
-msopgen gen \
-    -i svd_fused_linear.json \
-    -f pytorch \
-    -c ai_core-Ascend910B2 \
-    -lan cpp \
-    -out ./SvdFusedLinear
-```
-
-**下方 — 生成的工程目录树**:
+**右侧 — 生成的工程目录树** (实际输出):
 ```
 SvdFusedLinear/
 ├── CMakeLists.txt          # 构建配置
@@ -51,13 +40,10 @@ SvdFusedLinear/
     └── install.sh          # 部署脚本
 ```
 
-**底部对比条**:
-| 项目 | 手动搭建 | msOpGen |
-|------|---------|---------|
-| 耗时 | ~30 分钟 | **< 5 秒** |
-| 出错率 | 高 | 零 |
+**底部感受**: "一条命令，5 秒钟，从 JSON 到完整工程。接下来只需填充 op_kernel/ 里的核心计算逻辑"
 
 **视觉要求**:
-- 代码块用深色背景
-- 目录树用文件管理器风格图标
-- 底部对比用 "Before / After" 风格
+- 左右分栏：左 JSON(输入) → 右 目录树(输出)
+- JSON 用代码编辑器风格
+- 目录树用文件管理器图标
+- 底部引号框展示感受

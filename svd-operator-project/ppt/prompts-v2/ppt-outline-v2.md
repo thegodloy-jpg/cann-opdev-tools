@@ -253,9 +253,11 @@ Process() → 逐 tile 循环:
 
 ---
 
-## Slide 13: Step 1 — 用 msOpGen 搭建工程
+## Slide 13: Step 1 — msOpGen 实际成果
 
-**JSON 定义**:
+> msOpGen 命令和参数参见 Slide 4
+
+**JSON 定义 (我们的输入)**:
 ```json
 [{
     "op": "SvdFusedLinear",
@@ -266,11 +268,6 @@ Process() → 逐 tile 循环:
     ],
     "output_desc": [{"name": "y", "type": ["float16"]}]
 }]
-```
-
-**执行命令**:
-```bash
-msopgen gen -i svd_fused_linear.json -f pytorch -c ai_core-Ascend910B2 -out ./SvdFusedLinear
 ```
 
 **结果**: < 5 秒生成完整工程目录
@@ -316,14 +313,9 @@ bash build.sh
 
 ---
 
-## Slide 16: Step 4 — msSanitizer 安全检测
+## Slide 16: Step 4 — msSanitizer 安全检测结果
 
-**执行三种检测**:
-```bash
-mssanitizer -t memcheck  -- ./svd_fused_bbit
-mssanitizer -t racecheck -- ./svd_fused_bbit
-mssanitizer -t initcheck -- ./svd_fused_bbit
-```
+> 三种模式和命令参见 Slide 5
 
 **结果**:
 
@@ -336,6 +328,8 @@ mssanitizer -t initcheck -- ./svd_fused_bbit
 ---
 
 ## Slide 17: Step 5 — msOpST 多 Shape 测试
+
+> msOpST 命令和配置参见 Slide 6
 
 **测试结果** (8/8 全部通过):
 
@@ -353,6 +347,8 @@ mssanitizer -t initcheck -- ./svd_fused_bbit
 ---
 
 ## Slide 18: Step 6 — msProf 性能分析
+
+> msProf 命令和指标含义参见 Slide 7
 
 **关键指标** (x=[64,4] A=[8,64] B=[128,8]):
 
