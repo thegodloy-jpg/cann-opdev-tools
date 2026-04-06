@@ -1,0 +1,22 @@
+=== D-3: Build + Deploy + Accuracy Verification Log ===
+Date: 2026-04-06
+
+1. Build:
+   - Kernel fix: Changed from half precision scalar ops to float accumulation
+   - Reason: ccec compiler rejects 'half * half' in __aicore__ functions
+   - Fix: Use float acc -> cast back to half for SetValue
+   - Build command: bash build.sh (in SvdFusedLinear/)
+   - Result: SUCCESS - custom_opp_fusionos_x86_64.run generated
+
+2. Deploy:
+   - Command: bash custom_opp_fusionos_x86_64.run
+   - Result: SUCCESS
+
+3. Accuracy Verification:
+   - Shape: x[64,4], A[8,64], B[128,8] -> y[128,4]
+   - API: ctypes aclnnSvdFusedLinear (ACLNN C API via ctypes)
+   - Reference: CPU float32 matmul -> half
+   - max_abs_err = 0.031250
+   - max_rel_err = 0.032166 (threshold < 5%)
+   - mean_rel_err = 0.000643
+   - Result: PASS

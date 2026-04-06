@@ -1,0 +1,42 @@
+D13 - Three-way Performance Comparison
+======================================================================
+Shape: dIn=64, dOut=128, rank=8, batch=4
+Platform: Ascend 910B4, CANN 8.5.0
+
+Method                                  Avg(us)    Note
+----------------------------------------------------------------------
+1. Full W@x (torch.mm on NPU)           20.46     baseline (Cube MatMul)
+2. Non-fused B@(A@x) (torch.mm x2)      10.01     2x faster (smaller matrices)
+3. Fused SVD (custom op, scalar)        143.60     msProf task_duration
+
+FLOPs Analysis:
+  Full W@x:         2 * 128 * 64 * 4 = 65,536 FLOPs
+  SVD B@(A@x):      2*(8*64*4 + 128*8*4) = 12,288 FLOPs
+  FLOPs ratio:      12288/65536 = 0.1875 (81.2% reduction)
+
+Key Observations:
+1. Non-fused torch.mm x2 is even FASTER than single full matmul (~2x),
+   because the two small matrices (8x64, 128x8) are much smaller than
+   the full 128x64 matrix. The NPU Cube unit is very efficient for matmul.
+
+2. Our custom fused op (143.60 us) is ~14x SLOWER than non-fused torch.mm x2.
+   Root cause: scalar computation (aiv_scalar_ratio = 97.9%), zero vector/cube
+   utilization. The kernel uses element-wise scalar loops instead of
+   hardware Cube MatMul instructions.
+
+3. The benefit of fusion (saving one GM roundtrip for intermediate t) is
+   negligible at this small scale. GM memory access for t (8*4*2=64 bytes)
+   is trivial compared to computation overhead.
+
+Performance Optimization Roadmap:
+  a) Use Cube MatMul (MMAD) instructions instead of scalar loops
+     Expected: ~10-50x improvement → competitive with torch.mm
+  b) Increase batch/matrix sizes where fusion benefit is more significant
+  c) Use double buffering for data pipeline
+
+Data Collection Note:
+  - Methods 1&2: measured via torch.mm on NPU (warmup=20, repeat=200)
+  - Method 3: measured via msprof (Task Duration = 143.603 us)
+  - Custom op ACLNN first-call triggers CANN internal JIT compilation
+    (~5-10 min). Benchmark was blocked by this compilation overhead.
+    msProf data used as ground truth for steady-state performance.

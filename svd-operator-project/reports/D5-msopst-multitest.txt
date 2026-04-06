@@ -1,0 +1,14 @@
+================================================================================
+msOpST-equivalent Multi-Shape Accuracy Test (8 cases)
+================================================================================
+  Case01_Small: PASS  max_rel=0.000000  mean_rel=0.000000  max_abs=0.000000  shapes=x[16,2] A[4,16] B[32,4] y[32,2]
+  Case02_Square: PASS  max_rel=0.000000  mean_rel=0.000000  max_abs=0.000000  shapes=x[32,4] A[8,32] B[32,8] y[32,4]
+  Case03_Original: PASS  max_rel=0.000000  mean_rel=0.000000  max_abs=0.000000  shapes=x[64,4] A[8,64] B[128,8] y[128,4]
+  Case04_Wide: PASS  max_rel=0.000000  mean_rel=0.000000  max_abs=0.000000  shapes=x[32,2] A[16,32] B[256,16] y[256,2]
+  Case05_Batch4: PASS  max_rel=0.000000  mean_rel=0.000000  max_abs=0.000000  shapes=x[64,4] A[4,64] B[64,4] y[64,4]
+  Case06_LargeBatch: PASS  max_rel=0.000000  mean_rel=0.000000  max_abs=0.000000  shapes=x[32,16] A[8,32] B[64,8] y[64,16]
+  Case07_HighRank: PASS  max_rel=0.000000  mean_rel=0.000000  max_abs=0.000000  shapes=x[128,4] A[32,128] B[64,32] y[64,4]
+  Case08_Tiny: PASS  max_rel=0.000000  mean_rel=0.000000  max_abs=0.000000  shapes=x[16,4] A[4,16] B[16,4] y[16,4]
+================================================================================
+Summary: 8/8 passed, 0 failed
+ALL TESTS PASSED!

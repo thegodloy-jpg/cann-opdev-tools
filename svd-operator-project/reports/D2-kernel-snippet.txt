@@ -1,0 +1,80 @@
+/*
+ * SvdFusedLinear Kernel
+ * 功能: y = B · (A · x)
+ *
+ * 数据流:
+ *   Step 1: t = A · x   (中间结果 t 保留在 UB)
+ *   Step 2: y = B · t   (从 UB 读取 t)
+ *
+ * 关键优化: 中间结果 t 不落 GM，减少一次 GM 写+读
+ *
+ * 输入: x [dIn, batch], mat_a [rank, dIn], mat_b [dOut, rank]
+ * 输出: y [dOut, batch]
+ */
+
+#include "kernel_operator.h"
+
+constexpr int32_t BUFFER_NUM = 1;
+
+class KernelSvdFusedLinear {
+public:
+    __aicore__ inline KernelSvdFusedLinear() {}
+
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR mat_a, GM_ADDR mat_b, GM_ADDR y,
+                                 uint32_t dIn, uint32_t dOut, uint32_t rank, uint32_t batch) {
+        this->dIn = dIn;
+        this->dOut = dOut;
+        this->rank = rank;
+        this->batch = batch;
+
+        // 设置 Global Memory
+        xGm.SetGlobalBuffer((__gm__ half *)x, dIn * batch);
+        matAGm.SetGlobalBuffer((__gm__ half *)mat_a, rank * dIn);
+        matBGm.SetGlobalBuffer((__gm__ half *)mat_b, dOut * rank);
+        yGm.SetGlobalBuffer((__gm__ half *)y, dOut * batch);
+
+        // 初始化管道队列
+        // 输入队列: x, A, B
+        pipe.InitBuffer(inQueueX, BUFFER_NUM, dIn * batch * sizeof(half));
+        pipe.InitBuffer(inQueueA, BUFFER_NUM, rank * dIn * sizeof(half));
+        pipe.InitBuffer(inQueueB, BUFFER_NUM, dOut * rank * sizeof(half));
+        // 中间结果 t (保留在 UB, 不落 GM — 融合核心优化点)
+        pipe.InitBuffer(midQueueT, BUFFER_NUM, rank * batch * sizeof(half));
+        // 输出队列
+        pipe.InitBuffer(outQueueY, BUFFER_NUM, dOut * batch * sizeof(half));
+    }
+
+    __aicore__ inline void Process() {
+        // === 将所有输入从 GM 拷贝到 UB ===
+        CopyIn();
+        // === 融合计算: t=A*x, y=B*t (中间结果不落 GM) ===
+        Compute();
+        // === 将结果写回 GM ===
+        CopyOut();
+    }
+
+private:
+    __aicore__ inline void CopyIn() {
+        // 将 x, A, B 从 GM 加载到 UB
+        AscendC::LocalTensor<half> xLocal = inQueueX.AllocTensor<half>();
+        AscendC::DataCopy(xLocal, xGm, dIn * batch);
+        inQueueX.EnQue(xLocal);
+
+        AscendC::LocalTensor<half> aLocal = inQueueA.AllocTensor<half>();
+        AscendC::DataCopy(aLocal, matAGm, rank * dIn);
+        inQueueA.EnQue(aLocal);
+
+        AscendC::LocalTensor<half> bLocal = inQueueB.AllocTensor<half>();
+        AscendC::DataCopy(bLocal, matBGm, dOut * rank);
+        inQueueB.EnQue(bLocal);
+    }
+
+    __aicore__ inline void Compute() {
+        // 从输入队列取出数据
+        AscendC::LocalTensor<half> xLocal = inQueueX.DeQue<half>();
+        AscendC::LocalTensor<half> aLocal = inQueueA.DeQue<half>();
+        AscendC::LocalTensor<half> bLocal = inQueueB.DeQue<half>();
+
+        // === Step 1: t = A · x (中间结果保留在 UB) ===
+        // A: [rank, dIn], x: [dIn, batch] => t: [rank, batch]
+        AscendC::LocalTensor<half> tLocal = midQueueT.AllocTensor<half>();

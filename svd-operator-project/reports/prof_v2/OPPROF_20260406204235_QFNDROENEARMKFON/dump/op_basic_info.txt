@@ -1,0 +1,9 @@
+Op Name=SvdFusedLinear_94696d2d21b62a75d27f609f07a24c59_0
+Block Dim=1
+Run Soc Version=Ascend910B4
+Device Id=0
+Pid=1475708
+Current Freq=1650
+Rated Freq=1650
+Is MC2=0
+Is Lccl=0
