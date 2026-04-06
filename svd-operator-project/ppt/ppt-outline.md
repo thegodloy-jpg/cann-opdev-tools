@@ -180,14 +180,13 @@ GM ──MTE2──→ UB ──→ L0A/L0B ──→ Cube (MatMul) ──→ L0
 bash build.sh  # 或 bash run.sh -r npu -v Ascend910B2
 ```
 
-**精度验证结果** (vs PyTorch fp32 golden):
+**精度验证结果** (vs CPU fp32 golden):
 
-| Shape (batch, d_in, d_out, rank) | Error Ratio | 结果 |
-|----------------------------------|-------------|------|
-| (1, 4096, 4096, 16) | 待采集 | 待验证 |
-| (1, 4096, 4096, 32) | 待采集 | 待验证 |
-| (4, 4096, 4096, 16) | 待采集 | 待验证 |
-| (1, 4096, 11008, 16) | 待采集 | 待验证 |
+| Shape (x, A, B → y) | max_rel_err | mean_rel_err | 结果 |
+|---------------------|-------------|--------------|------|
+| x[64,4] A[8,64] B[128,8] → y[128,4] | 3.22% | 0.06% | ✅ PASS |
+
+> **阈值**: max_rel_err < 5% 为 PASS
 
 **所需素材**:
 - [ ] 编译输出截图
@@ -204,11 +203,13 @@ bash build.sh  # 或 bash run.sh -r npu -v Ascend910B2
 
 | 问题 | 现象 | 根因 | 解决 |
 |------|------|------|------|
-| P-1 | 待记录 | 待分析 | 待修复 |
-| P-2 | 待记录 | 待分析 | 待修复 |
-| P-3 | 待记录 | 待分析 | 待修复 |
+| P-1 | ccec 拒绝 `half * half` 标量运算 | AscendC 的 half 类型不支持直接标量乘法 | 改用 `float` 累加: `float acc += (float)a * (float)b` |
+| P-2 | `torch_npu` 无 `_npu_native_forward` API | PyTorch 2.8 接口变更 | ctypes 直接调用 `libcust_opapi.so` ACLNN API |
+| P-3 | 编译报 `cstdint not found` | 编译器头文件路径问题 | 设置 `CPLUS_INCLUDE_PATH` |
+| P-4 | msSanitizer 找不到 | 命令拼写问题 | 路径为小写 `mssanitizer` |
+| P-5 | `torch.mm` 触发 inductor 编译风暴 | PyTorch 2.x 动态编译机制 | `TORCHDYNAMO_DISABLE=1` |
 
-> 注: 此 Slide 在实操完成后根据真实踩坑填充
+> **教训**: ccec 编译器对 half 类型运算有限制，需要 float 中间精度累加
 
 **所需素材**:
 - [ ] 每个坑的错误截图
@@ -229,13 +230,13 @@ mssanitizer -t initcheck -- ./svd_fused_bbit
 
 **结果表**:
 
-| 检测模式 | 耗时 | 检出数 | 详情 | 结果 |
-|---------|------|--------|------|------|
-| memcheck | 待采集 | 待采集 | 待采集 | 待验证 |
-| racecheck | 待采集 | 待采集 | 待采集 | 待验证 |
-| initcheck | 待采集 | 待采集 | 待采集 | 待验证 |
+| 检测模式 | 检出数 | 日志文件 | 结果 |
+|---------|--------|---------|------|
+| memcheck | **0 errors** | mssanitizer_20260406202342_1457234.log | ✅ PASS |
+| racecheck | **0 errors** | mssanitizer_20260406202352_1457649.log | ✅ PASS |
+| initcheck | **0 errors** | mssanitizer_20260406202443_1458667.log | ✅ PASS |
 
-**如果检出问题**: 展示日志 → 分析根因 → 修复 → 修复前后对比
+> **注**: 检测时出现 `WARN: 缺少 debug_line 信息`，可用 `-g` 重新编译以启用调用栈，但**不影响检测结果**
 
 **所需素材**:
 - [ ] 三种模式的运行截图
@@ -247,18 +248,20 @@ mssanitizer -t initcheck -- ./svd_fused_bbit
 
 **叙事核心**: "一条命令覆盖多种 Shape 和 Rank 组合"
 
-**测试矩阵**:
+**测试矩阵** (8/8 全部通过):
 
-| Case | (batch, d_in, d_out, rank) | dtype | 精度 | 耗时 | 结果 |
-|------|---------------------------|-------|------|------|------|
-| 1 | (1, 4096, 4096, 4) | fp16 | 待采集 | 待采集 | 待验证 |
-| 2 | (1, 4096, 4096, 8) | fp16 | 待采集 | 待采集 | 待验证 |
-| 3 | (1, 4096, 4096, 16) | fp16 | 待采集 | 待采集 | 待验证 |
-| 4 | (1, 4096, 4096, 32) | fp16 | 待采集 | 待采集 | 待验证 |
-| 5 | (1, 4096, 4096, 64) | fp16 | 待采集 | 待采集 | 待验证 |
-| 6 | (4, 4096, 4096, 16) | fp16 | 待采集 | 待采集 | 待验证 |
-| 7 | (1, 4096, 11008, 16) | fp16 | 待采集 | 待采集 | 待验证 |
-| 8 | (1, 5120, 5120, 16) | fp16 | 待采集 | 待采集 | 待验证 |
+| Case | Shape (x, A, B → y) | max_rel | mean_rel | 结果 |
+|------|---------------------|---------|----------|------|
+| Case01_Small | x[16,2] A[4,16] B[32,4] → y[32,2] | 0.000% | 0.000% | ✅ PASS |
+| Case02_Square | x[32,4] A[8,32] B[32,8] → y[32,4] | 0.000% | 0.000% | ✅ PASS |
+| Case03_Original | x[64,4] A[8,64] B[128,8] → y[128,4] | 0.000% | 0.000% | ✅ PASS |
+| Case04_Wide | x[32,2] A[16,32] B[256,16] → y[256,2] | 0.000% | 0.000% | ✅ PASS |
+| Case05_Batch4 | x[64,4] A[4,64] B[64,4] → y[64,4] | 0.000% | 0.000% | ✅ PASS |
+| Case06_LargeBatch | x[32,16] A[8,32] B[64,8] → y[64,16] | 0.000% | 0.000% | ✅ PASS |
+| Case07_HighRank | x[128,4] A[32,128] B[64,32] → y[64,4] | 0.000% | 0.000% | ✅ PASS |
+| Case08_Tiny | x[16,4] A[4,16] B[16,4] → y[16,4] | 0.000% | 0.000% | ✅ PASS |
+
+> **验证方式**: Python ctypes 调用 `aclnnSvdFusedLinear` 等效 msOpST
 
 **所需素材**:
 - [ ] msOpST 配置文件截图
@@ -275,17 +278,19 @@ mssanitizer -t initcheck -- ./svd_fused_bbit
 msprof op --output=./prof_svd --application=./svd_fused_bbit
 ```
 
-**关键性能指标** (d_in=4096, d_out=4096, rank=16):
+**关键性能指标** (x=[64,4] A=[8,64] B=[128,8]):
 
 | 指标 | 值 | 分析 |
 |------|-----|------|
-| 总延迟 | 待采集 | - |
-| 总 Cycles | 待采集 | - |
-| Cube 利用率 | 待采集 | 矩阵乘效率 |
-| Vec 利用率 | 待采集 | 加法/缩放 |
-| MTE2 (读GM) Wait | 待采集 | 数据加载瓶颈？ |
-| MTE3 (写GM) Wait | 待采集 | 写回瓶颈？ |
-| GM 读带宽 | 待采集 | 带宽利用 |
+| **总延迟** | **143.6 μs** | Kernel 执行时间 |
+| Task Type | AI_VECTOR_CORE | ⚠️ 未使用 Cube |
+| **aiv_scalar_ratio** | **97.9%** | 标量循环主导 |
+| aiv_vec_ratio | 0.014% | 几乎零向量指令 |
+| cube_utilization | **0.0%** | ⚠️ Cube 完全未启用 |
+| MTE2 (读GM) | 0.49% | 数据搬移极小 |
+| MTE3 (写GM) | 0.10% | 数据搬移极小 |
+
+> **关键发现**: 算子运行在 Vector Core，**标量计算占 98%**，Cube 利用率为零！这是性能瓶颈的根因
 
 **所需素材**:
 - [ ] msProf 关键 CSV 数据截图
@@ -297,17 +302,23 @@ msprof op --output=./prof_svd --application=./svd_fused_bbit
 
 **叙事核心**: "msProf 告诉我瓶颈在哪，我调整了 Tiling，再次采集验证"
 
-**优化前后对比**:
+**tileLength 参数对比**:
 
-| 指标 | 优化前 | 优化后 | 变化 |
-|------|--------|--------|------|
-| 总延迟 | 待采集 | 待采集 | 待计算 |
-| Cube 利用率 | 待采集 | 待采集 | 待计算 |
-| MTE Wait | 待采集 | 待采集 | 待计算 |
+| 指标 | V1 (tileLen=256) | V2 (tileLen=64) | V3 (tileLen=1024) |
+|------|:---:|:---:|:---:|
+| Task Duration (μs) | **141.6** | 142.8 | 142.6 |
+| aiv_scalar_ratio | 98.76% | 98.70% | 98.69% |
+| diff | **最优** | +0.8% | +0.7% |
 
-**图表需求**:
-- [ ] 柱状图：优化前后的延迟对比
-- [ ] Roofline 模型图：优化前后的位移
+**结论**: tileLength 调参对性能影响 < 1%，**瓶颈不在分片策略，在计算指令本身**
+
+**优化方向（未实现）**:
+| 优化策略 | 预期效果 |
+|----------|----------|
+| 使用 AscendC `Matmul` API 调 Cube | ~10-50× 提升 |
+| 使用向量 API (`Mul`/`ReduceSum`) | ~10-30× 提升 |
+
+> **教训**: 用标量循环实现矩阵乘法 = "有挖掘机不用，用铁锹一铲一铲挖土"
 
 **所需素材**:
 - [ ] 两次 msProf 的对比数据
@@ -317,13 +328,15 @@ msprof op --output=./prof_svd --application=./svd_fused_bbit
 
 ## Slide 13: 我的踩坑记录 ②
 
-**叙事核心**: 调优/调试过程中遇到的问题
+**叙事核心**: 性能调优过程中的关键发现
 
-**同 Slide 8 格式**, 实操后填充
+| 坑 | 现象 | 根因 | 教训 |
+|-----|------|------|------|
+| P-6 | 融合算子比原始大矩阵乘法慢 14× | 标量循环实现，Cube 利用率 0% | 矩阵乘法必须用 Cube MatMul 指令 |
+| P-7 | tileLength 调参无效 (< 1% 差异) | 瓶颈在计算指令本身 | 分片策略优化前提是向量/Cube 指令已启用 |
+| P-8 | ACLNN matmul 首次编译 >10min | CANN JIT 编译机制 | 使用 msProf 数据而非实时基准 |
 
-**所需素材**:
-- [ ] msDebug 调试截图（如果用到）
-- [ ] 排错过程记录
+> **核心教训**: **先保证用对硬件单元 (Cube vs Vector)，再谈其他优化**
 
 ---
 
@@ -333,12 +346,15 @@ msprof op --output=./prof_svd --application=./svd_fused_bbit
 
 **UT 结果汇总**:
 
-| 测试项 | 通过 | 失败 | 通过率 |
-|--------|------|------|--------|
-| 精度测试 | 待采集 | 待采集 | 待计算 |
-| 边界测试 | 待采集 | 待采集 | 待计算 |
-| 异常测试 | 待采集 | 待采集 | 待计算 |
-| 总计 | 待采集 | 待采集 | 待计算 |
+| 测试项 | 通过 | 失败 | 通过率 | 说明 |
+|--------|------|------|--------|------|
+| 多 Shape 精度测试 | 8 | 0 | **100%** | ctypes + aclnnSvdFusedLinear |
+| msSanitizer memcheck | ✅ | - | - | 0 errors |
+| msSanitizer racecheck | ✅ | - | - | 0 errors |
+| msSanitizer initcheck | ✅ | - | - | 0 errors |
+| op_ut_run | ⚠️ | - | - | 需 ADK Simulator (未安装) |
+
+> **注**: op_ut_run 依赖 ADK simulator，当前环境未安装。通过 ctypes + msSanitizer 完成等效验收
 
 **所需素材**:
 - [ ] op_ut_run 的执行结果截图
@@ -349,29 +365,25 @@ msprof op --output=./prof_svd --application=./svd_fused_bbit
 
 **叙事核心**: "三方对比，用数据证明 SVD 分解 + 融合的双重价值"
 
-**对比表 (d_in=4096, d_out=4096)**:
+**对比表 (dIn=64, dOut=128, rank=8, batch=4)**:
 
-| 指标 | 原始 W·x | 非融合 SVD（2 Kernel） | 融合 SVD（1 Kernel） |
-|------|----------|---------------------|--------------------|
-| 计算量 | O(d²) | O(r·(d+d)) | 同左 |
-| 总延迟 | 待采集 | 待采集 | 待采集 |
-| GM 中间读写 | 0 | 1 次 t 写+读 | 0 |
-| Kernel 调用 | 1 次 | 2 次 | 1 次 |
-| Cube 利用率 | 待采集 | 待采集 | 待采集 |
+| 方法 | 耗时 (μs) | 硬件单元 | FLOPs | 说明 |
+|------|--------:|---------|------:|------|
+| 原始 W·x (torch.mm) | **20.5** | NPU Cube | 65,536 | 基线 |
+| 非融合 SVD B·(A·x) (2× torch.mm) | **10.0** | NPU Cube | 12,288 | ✅ **SVD 有效: 2× 加速** |
+| 融合 SVD（自定义算子） | **143.6** | NPU Vector | 12,288 | ⚠️ 标量循环实现 |
 
-**不同 Rank 性能曲线**:
+**关键结论**:
+- SVD 分解减少 81% FLOPs（65,536 → 12,288）策略**正确** ✅
+- 非融合 torch.mm ×2 已实现 **2× 加速** (20.5 → 10.0 μs)
+- 融合算子反而慢 14×，根因：**标量循环 vs Cube MMAD 的 37× 吞吐差**
 
-| rank | 非融合 (μs) | 融合 (μs) | 加速比 |
-|------|------------|----------|--------|
-| 4 | 待采集 | 待采集 | 待计算 |
-| 8 | 待采集 | 待采集 | 待计算 |
-| 16 | 待采集 | 待采集 | 待计算 |
-| 32 | 待采集 | 待采集 | 待计算 |
-| 64 | 待采集 | 待采集 | 待计算 |
-
-**图表需求**:
-- [ ] 折线图：rank vs 延迟（两条线：融合/非融合）
-- [ ] 柱状图：加速比随 rank 变化
+**性能优化路线**:
+| 方案 | 做法 | 预期结果 |
+|------|------|---------|
+| A (推荐) | 使用 AscendC `Matmul` API 调 Cube | ~10 μs (与 torch.mm 竞争) |
+| B | 向量 API 替代标量循环 | ~15 μs |
+| C (当前最优) | 直接用非融合 torch.mm | **已达 10.0 μs** |
 
 **所需素材**:
 - [ ] 非融合版本的 msProf 数据
@@ -383,15 +395,16 @@ msprof op --output=./prof_svd --application=./svd_fused_bbit
 
 **叙事核心**: "我把 SVD 融合算子替到了推理里，看看端到端效果"
 
-**端到端对比**:
+**端到端对比** (⚠️ 当前 Kernel 未优化，此数据暂不适用):
 
-| 指标 | 原始推理（大矩阵） | SVD 非融合替换 | SVD 融合算子替换 |
-|------|------------------|-------------|---------------|
-| 首 token 延迟 | baseline | 待采集 | 待采集 |
-| per-token 延迟 | baseline | 待采集 | 待采集 |
-| 吞吐量 (tokens/s) | baseline | 待采集 | 待采集 |
-| 峰值显存 | baseline | 待采集 | 待采集 |
-| 模型精度 | baseline | 待采集 | 待采集 |
+> **注**: 因当前 Kernel 为标量循环实现 (Cube 0%)，替换到推理中会导致性能倒退。
+> 待完成 **方案 A (Cube MatMul API)** 优化后，可重新采集此表。
+
+| 指标 | 原始推理 | 预期优化后 |
+|------|---------|-----------|
+| per-token 延迟 | baseline | 与 torch.mm 竞争 (~10μs) |
+| 吞吐量 | baseline | ↑ (减少 Kernel launch) |
+| 峰值显存 | baseline | ↓ (融合省中间 tensor) |
 
 **所需素材**:
 - [ ] 推理框架替换代码截图
@@ -428,7 +441,14 @@ msprof op --output=./prof_svd --application=./svd_fused_bbit
 
 | 坑 | 一句话总结 |
 |-----|-----------|
-| 待记录 | 实操后填充 |
+| P-1 | ccec 不支持 half*half 标量运算 → float 累加 |
+| P-2 | torch_npu API 变更 → ctypes 直调 ACLNN |
+| P-3 | 头文件找不到 → 设 CPLUS_INCLUDE_PATH |
+| P-4 | msSanitizer 拼写 → 小写 mssanitizer |
+| P-5 | inductor 编译风暴 → TORCHDYNAMO_DISABLE=1 |
+| P-6 | 融合算子慢 14× → Cube 利用率 0%，需用 MatMul API |
+| P-7 | tileLength 无效 → 先保证用对硬件单元 |
+| P-8 | JIT 编译 10min → 用 msProf 数据 |
 
 ---
 
@@ -456,14 +476,23 @@ msprof op --output=./prof_svd --application=./svd_fused_bbit
 
 ## 素材采集 Checklist
 
-所有标记为 `待采集` / `待记录` 的数据项，需在实操阶段完成后回填。
+**已完成** (从 D1-D15 报告填入):
 
-**采集优先级**:
-1. ⭐⭐⭐ 精度验证数据 (Slide 7)
-2. ⭐⭐⭐ msProf 性能数据 (Slide 11, 12, 15)
-3. ⭐⭐⭐ 融合 vs 非融合对比 (Slide 15)
-4. ⭐⭐ msSanitizer 检测结果 (Slide 9)
-5. ⭐⭐ msOpST 多 case 测试 (Slide 10)
-6. ⭐⭐ 端到端推理对比 (Slide 16)
-7. ⭐ 踩坑记录 (Slide 8, 13)
-8. ⭐ msDebug 调试截图 (Slide 13)
+| # | 数据项 | 状态 |
+|:-:|--------|:----:|
+| D-3 | 精度验证 (max_rel 3.22%) | ✅ |
+| D-4 | msSanitizer 3 模式 0 errors | ✅ |
+| D-5 | 多 Shape 测试 (8/8 PASS) | ✅ |
+| D-6 | msProf 基线 (143.6 μs) | ✅ |
+| D-7 | tileLength 调参 (< 1% 差异) | ✅ |
+| D-13 | 三路对比 (torch.mm 10μs vs 融合 143.6μs) | ✅ |
+| D-15 | 根因分析 (标量 98% / Cube 0%) | ✅ |
+| 踩坑 | P-1 ~ P-8 完整记录 | ✅ |
+
+**待完成** (需进一步实验):
+
+| # | 数据项 | 依赖 |
+|:-:|--------|------|
+| D-16 | Cube MatMul API 实现 | 修改 Kernel |
+| D-17 | 优化后性能对比 | D-16 完成 |
+| D-18 | 端到端推理替换 | D-16 完成 |
